@@ -2,11 +2,10 @@
 
 Este diretório é a fonte de contexto técnico e funcional do projeto. O código
 continua sendo a fonte de verdade do comportamento implementado. O project ref
-canônico de produção é `porgyoqngtshxdxuwaft`. Em 06/08/2026, o vínculo externo
-foi selecionado no Lovable e o catálogo canônico foi reconhecido, mas o runtime
-publicado ainda não foi validado após a troca — ver
+canônico de produção é `porgyoqngtshxdxuwaft`. Em 21/08/2026, o código local foi
+desacoplado do toolchain, autenticação cloud e MCP proprietários da Lovable. Os
+runtimes publicados ainda não foram promovidos nem validados após essa mudança — ver
 [Migração de backend](decisions/0003-migracao-backend-supabase-canonico.md).
-
 
 ## Ordem recomendada de leitura
 
@@ -26,6 +25,9 @@ publicado ainda não foi validado após a troca — ver
 - [Decisão 0003 — separação entre Landing e Catálogo](decisions/0003-separacao-landing-catalogo.md)
 - [Decisão 0004 — fundação visual compartilhada](decisions/0004-fundacao-visual-compartilhada.md)
 - [Decisão 0005 — modelo 3D self-hosted na Landing](decisions/0005-modelo-3d-provisorio-landing.md)
+- [Decisão 0006 — toolchain nativo sem wrapper Lovable](decisions/0006-toolchain-nativo-sem-lovable.md)
+- [Decisão 0007 — MCP oficial e OAuth Supabase](decisions/0007-mcp-oficial-e-oauth-supabase.md)
+- [Decisão 0008 — runtime Cloudflare e domínio canônico](decisions/0008-runtime-cloudflare-dominio-canonico.md)
 
 ## Fontes de verdade
 

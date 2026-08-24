@@ -973,9 +973,3 @@
     transform: scaleX(1.02);
   }
 }
-
-/* Hide Lovable badge */
-#lovable-badge,
-.lovable-badge {
-  display: none !important;
-}

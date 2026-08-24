@@ -34,8 +34,8 @@ Cloudflare Worker / TanStack Start
   └─ endpoint público de saúde e MCP
           │
           ▼
-Supabase (ref canônico pretendido: porgyoqngtshxdxuwaft;
-         vínculo efetivo em 03/08/2026: Supabase do Lovable Cloud)
+Supabase (ref canônico: porgyoqngtshxdxuwaft;
+         configuração efetiva deve ser validada em cada runtime publicado)
   ├─ Auth
   ├─ PostgreSQL + RLS + grants + RPCs
   ├─ Storage
@@ -45,6 +45,12 @@ Supabase (ref canônico pretendido: porgyoqngtshxdxuwaft;
 EmailJS
 ```
 
+O runtime canônico da aplicação é o Cloudflare Worker `itasafety`. A URL
+operacional para validação antes do cutover é
+`https://itasafety.itasafety.workers.dev`; o domínio público canônico definido é
+`https://itasafety.com.br`. O apontamento DNS/TLS do domínio raiz ainda pertence
+ao ambiente legado e só deve ser alterado após os gates da ADR 0008.
+
 ## Stack principal
 
 - React 19, TypeScript e Vite;
@@ -53,7 +59,8 @@ EmailJS
 - Supabase Auth, PostgreSQL, Storage e Edge Functions;
 - Cloudflare Workers/Nitro para a aplicação;
 - EmailJS para notificações;
-- Lovable MCP para exposição controlada do catálogo.
+- Model Context Protocol oficial, protegido por OAuth/JWT Supabase, para
+  exposição controlada e somente leitura do catálogo.
 
 ## Desenvolvimento local
 

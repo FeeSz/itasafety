@@ -114,7 +114,7 @@ function AuthPage() {
           window.location.assign(safeNext);
           return;
         }
-        navigate({ to: userIsAdmin ? "/admin" : "/", replace: true });
+        navigate({ to: userIsAdmin ? "/admin" : "/catalogo", replace: true });
       } catch (error) {
         console.error("[Auth] Error checking existing session:", error);
       }
@@ -425,7 +425,7 @@ function SignInForm({
         else window.location.assign("/admin");
       } else {
         if (safeNext) window.location.assign(safeNext);
-        else window.location.assign("/");
+        else window.location.assign("/catalogo");
       }
     } catch (err: unknown) {
       console.error("[Auth] Sign in failed:", err);

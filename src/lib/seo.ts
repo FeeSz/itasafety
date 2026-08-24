@@ -1,4 +1,4 @@
-const DEFAULT_SITE_URL = "https://itasafety.lovable.app";
+const DEFAULT_SITE_URL = "https://itasafety.com.br";
 
 function readPublicEnv(name: string) {
   const viteEnv = import.meta.env as Record<string, string | undefined>;

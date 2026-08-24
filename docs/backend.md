@@ -14,11 +14,11 @@ O projeto Supabase de produção usa o project ref:
 porgyoqngtshxdxuwaft
 ```
 
-O runtime publicado no Lovable ainda não usa esse projeto. A inspeção via
-integração Lovable em 03/08/2026 confirmou o backend gerenciado do projeto com
-outro project ref, enquanto `supabase/config.toml` já declara o ref canônico.
-Essa divergência deve ser resolvida pelo vínculo de Supabase externo no painel
-Lovable antes de qualquer retomada de migration, teste autenticado ou publicação.
+O código local e `supabase/config.toml` declaram esse ref canônico. Inspeções
+históricas identificaram runtimes publicados com configurações divergentes; por
+isso, variáveis e identidade do projeto devem ser confirmadas no ambiente alvo
+antes de migration, teste autenticado ou publicação. O desacoplamento local não
+alterou banco, Auth, Storage ou qualquer runtime remoto.
 
 Não registre neste documento senha, connection string completa, JWT, anon key,
 publishable key ou `service_role`.
@@ -279,8 +279,10 @@ variáveis `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
 `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`,
 `VITE_SUPABASE_PUBLISHABLE_KEY` e `VITE_SUPABASE_PROJECT_ID`. Em 06/08/2026, o
 Lovable selecionou o projeto externo `porgyoqngtshxdxuwaft`, reconheceu seu
-catálogo e gerou configuração apontando para esse ref. O issuer do MCP
-(`src/lib/mcp/index.ts`) continua derivado de `VITE_SUPABASE_PROJECT_ID`.
+catálogo e gerou configuração apontando para esse ref. No código atual, o MCP
+deriva o issuer diretamente da `SUPABASE_URL` efetiva do servidor e exige a
+audience `authenticated`; não aceita project ref ou identidade enviados pelo
+cliente como fonte de autorização.
 
 Decisão registrada: `porgyoqngtshxdxuwaft` é a fonte de verdade dos dados de
 negócio; não haverá cópia de dados a partir do Cloud, e usuários e roles serão
@@ -292,3 +294,18 @@ configuração no fonte foi rejeitado. A branch de reconciliação mantém resol
 por ambiente, falha fechada e tipos alinhados ao catálogo observado. Migrations,
 publish e testes autenticados permanecem congelados; RLS, grants, OAuth, issuer
 do MCP e o bucket `empresa_logos` continuam `não confirmados` funcionalmente.
+
+## Endpoint MCP
+
+`/mcp` usa o SDK oficial `@modelcontextprotocol/sdk` em transporte Streamable
+HTTP stateless. Antes de conectar o servidor MCP, o handler exige bearer token e
+valida o JWT com `supabase.auth.getClaims()` usando somente a publishable key.
+Também confirma `sub`, issuer exato `${SUPABASE_URL}/auth/v1` e audience
+`authenticated`. Configuração ausente ou indisponibilidade do verificador falha
+fechada com `503`; token ausente ou inválido retorna `401` e anuncia os metadados
+do recurso protegido via `WWW-Authenticate`.
+
+As ferramentas são somente leitura e consultam o catálogo público. Nenhuma
+`service_role` é entregue ao MCP ou ao cliente. Descoberta e chamada em memória
+foram validadas com o SDK oficial; o fluxo HTTP autenticado com JWT real e as
+políticas remotas continuam `não confirmados` até o teste no ambiente alvo.

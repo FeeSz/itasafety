@@ -59,6 +59,14 @@ e seus assets entram somente pelo grafo da Landing. O Catálogo usa `CatalogHero
 `CatalogCategoryShowcase` e `CatalogProductCard`, sem importar
 seções promocionais da antiga home.
 
+A entrada em `/` é resolvida antes da renderização por um Server Function. A
+primeira resposta sem `itasafety_landing_seen_v1` entrega a Landing e grava um
+cookie essencial `HttpOnly`, `SameSite=Lax`, com duração de 365 dias e `Secure`
+em produção. Respostas posteriores com o cookie redirecionam para `/catalogo`.
+Esse contrato evita flash de conteúdo e não tenta usar o estado Supabase do
+browser como fronteira server-side; os fluxos de autenticação encaminham
+usuários comuns diretamente ao Catálogo após estabelecer a sessão.
+
 Na composição atual, `CatalogHero` concentra a faixa navegável de categorias e a
 abertura industrial;
 `CatalogCategoryShowcase` apresenta categorias prioritárias com mídia local.
@@ -112,7 +120,9 @@ Na Fase 2.5, `EntryLanding` compõe somente `LandingHero`, `LandingReasons` e
 `LandingFAQ`. `LandingHero` carrega `SafetyVisorVisual` com `React.lazy`; esse
 boundary pertence exclusivamente à rota `/` e não entra no grafo do Catálogo.
 O componente registra `<model-viewer>` 3.5.0 por import dinâmico do módulo apenas
-quando o Hero se aproxima da viewport e o browser está ocioso. O modelo e o
+quando o Hero se aproxima da viewport e o browser está ocioso, com limite de
+900 ms para essa espera e fallback de agendamento em 160 ms. A rota `/` antecipa
+somente a conexão a `unpkg.com`; o modelo e o
 poster são assets locais; somente o runtime vem de `unpkg.com`. O poster constitui
 a experiência base e permanece em falha, timeout, bloqueio do runtime ou telas
 abaixo de 480 px. Não existe nova dependência npm, estado transversal ou import
@@ -181,12 +191,11 @@ fronteiras de arquivos do TanStack Router.
 - triggers mantêm integridade e histórico;
 - Storage guarda logos.
 
-No projeto publicado pelo Lovable existe temporariamente uma divergência de
-ambiente: o código e `supabase/config.toml` reconhecem `porgyoqngtshxdxuwaft`
-como destino canônico, mas as variáveis gerenciadas do runtime ainda pertencem
-ao backend Lovable Cloud. O conector de Supabase externo é a fronteira que deve
-substituir essas variáveis de forma controlada; editar `.env` no repositório não
-resolve o vínculo e pode ser sobrescrito no build seguinte.
+O código e `supabase/config.toml` reconhecem `porgyoqngtshxdxuwaft` como destino
+canônico. A configuração efetiva continua sendo responsabilidade de cada runtime
+publicado e deve ser confirmada antes de qualquer promoção. O desacoplamento
+local não prova que um deploy existente usa esse projeto; editar `.env` no
+repositório tampouco altera variáveis remotas.
 
 ### Notificações
 
@@ -233,23 +242,37 @@ limite de abuso e registro de erro.
 - `.output/server`: Worker e configuração Nitro;
 - `.output/server/wrangler.json`: configuração efetiva para deploy.
 
-Na Vercel, o preset gera os assets públicos em `.vercel/output/static` e as
-funções em `.vercel/output/functions`. O gate `verify-build-env` inspeciona
-somente o diretório correspondente ao provedor atual; ele não usa artefatos de
-outro preset como fallback. No GitHub Pages, o diretório verificado é
+Desde 21/08/2026, `vite.config.ts` compõe diretamente os plugins oficiais de
+Tailwind, TanStack Start, React, TypeScript paths e Nitro. O caminho crítico de
+build não usa mais `@lovable.dev/vite-tanstack-config`; a decisão e o inventário
+de fronteiras preservadas estão na ADR 0006. A camada cloud-auth sem consumidores
+foi removida, e o MCP usa diretamente o SDK oficial com autenticação Supabase,
+conforme a ADR 0007.
+
+O runtime canônico é o Cloudflare Worker `itasafety`; Vercel e GitHub Pages são
+apenas alvos alternativos de build e não definem a produção. Na Vercel, o preset
+gera os assets públicos em `.vercel/output/static` e as funções em
+`.vercel/output/functions`. O gate `verify-build-env` inspeciona somente o
+diretório correspondente ao provedor atual; ele não usa artefatos de outro
+preset como fallback. No GitHub Pages, o diretório verificado é
 `dist/github-pages/client`.
 
 `npm run deploy` executa o build e publica com Wrangler.
 
-Superfícies atualmente autorizadas:
+Superfícies definidas:
 
-- `https://itasafety.lovable.app/`: implantação remota principal;
-- `https://itasafety.vercel.app/`: implantação secundária, com health degradado
-  em 29/07/2026;
+- Cloudflare Worker `itasafety`: runtime canônico;
+- `https://itasafety.itasafety.workers.dev/`: origem operacional para smoke e
+  validação antes do cutover;
+- `https://itasafety.com.br/`: domínio público canônico alvo;
 - `http://localhost:8080/`: desenvolvimento local.
 
-`https://itasafety.com.br/` pertence ao site legado. Ele não comprova o estado do
-projeto novo e só deve ser redirecionado ou retirado após o cutover documentado.
+Em 24/08/2026, o domínio raiz e `www` ainda resolveram para o servidor Apache
+legado, com certificado incompatível e resposta HTTP 500 quando a verificação
+TLS foi ignorada. Portanto, definir o domínio como canônico no código e na
+documentação não significa que o cutover já ocorreu. A promoção depende dos
+gates registrados na ADR 0008; após o cutover, `www` deve redirecionar
+permanentemente para o domínio raiz.
 
 ### Supabase
 
@@ -258,8 +281,8 @@ projeto novo e só deve ser redirecionado ou retirado após o cutover documentad
 - project ref canônico: `porgyoqngtshxdxuwaft`;
 - vínculo selecionado no Lovable em 06/08/2026: projeto Supabase externo com o
   ref canônico; o catálogo esperado foi reconhecido;
-- runtime publicado, OAuth, issuer do MCP e comportamento autenticado após a
-  troca: `não confirmados`;
+- runtime publicado e fluxo OAuth/MCP autenticado com sessão real após a troca:
+  `não confirmados`;
 - a reconciliação e o plano de validação estão em
   `decisions/0003-migracao-backend-supabase-canonico.md`.
 

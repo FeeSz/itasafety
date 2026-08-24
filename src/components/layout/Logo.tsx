@@ -14,8 +14,8 @@ export default function Logo({
 }: LogoProps) {
   return (
     <Link
-      to="/"
-      aria-label="ItaSafety — Página inicial"
+      to="/catalogo"
+      aria-label="ItaSafety — Ir para o catálogo"
       className={`focus-ring group inline-flex items-center rounded-sm ${className}`}
     >
       <img

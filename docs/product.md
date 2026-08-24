@@ -101,6 +101,13 @@ Na Landing, o header transparente oferece somente Início, Motivos e Perguntas.
 Busca, cotação, conta e navegação completa continuam disponíveis nas superfícies
 funcionais do produto, especialmente no Catálogo, mas não competem com o Hero.
 
+A Landing é a apresentação institucional da primeira visita ao domínio. Depois
+que ela é entregue, uma preferência essencial e anônima fica registrada no
+navegador por 365 dias; novos acessos a `/` seguem diretamente para `/catalogo`.
+Usuários autenticados também têm o Catálogo como destino padrão após login. A
+logo clicável conduz ao Catálogo, preservando a Landing como etapa de descoberta,
+e não como a home operacional recorrente.
+
 Os textos usam somente posicionamento institucional compatível com a jornada já
 existente. Números comerciais, prazos, cobertura geográfica, preços e
 depoimentos não confirmados não são publicados. O FAQ explica navegação,
@@ -135,6 +142,16 @@ A seleção local versionada contém 96 produtos recuperados do catálogo públi
 legado em 14/08/2026, distribuídos em 14 departamentos. A busca mantém o termo no
 search param `q`; é iniciada pela lupa expansível do header, com sugestões locais.
 Resultado zero oferece limpeza ou contato.
+
+O índice `/categorias` apresenta essas 14 categorias como destinos de navegação
+e informa a quantidade local de produtos em cada uma. As contagens são derivadas
+do inventário versionado e não representam disponibilidade, estoque ou sincronização
+em tempo real com o catálogo remoto.
+
+Nas rotas pós-Landing, o header oferece acesso direto a Catálogo, Categorias,
+Empresa e Contato, sem exigir que o visitante abra agrupamentos intermediários.
+Busca, lista de cotação e conta permanecem ações distintas; em telas menores, os
+mesmos destinos são apresentados no menu lateral.
 
 O rodapé expõe `Política de privacidade`, `Mapa e localização` e `Entre em
 contato`. A rota `/contato` é exclusivamente institucional e separada do fluxo

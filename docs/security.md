@@ -21,6 +21,29 @@ origem está em `auditoria-inicial-seguranca-2026-07-27.md`.
 | EmailJS           | Serviço externo               | Enviar apenas dados necessários e conteúdo codificado.     |
 | Storage público   | Conteúdo publicamente legível | Restringir escrita, tipo, tamanho e caminho.               |
 
+## Fronteira MCP
+
+O endpoint `/mcp` é um recurso protegido. Ele rejeita ausência ou má formação do
+header Bearer, limita o tamanho do token e valida assinatura/claims pelo
+Supabase Auth antes de instanciar o transporte MCP. A validação exige `sub`,
+issuer correspondente à `SUPABASE_URL` do servidor e audience `authenticated`.
+Falha de configuração ou indisponibilidade do verificador não abre acesso: o
+endpoint responde `503`.
+
+Evidência local de 21/08/2026:
+
+- requisição sem token: `401`;
+- token inválido: `401`;
+- `WWW-Authenticate` aponta para
+  `/.well-known/oauth-protected-resource`;
+- endpoints proprietários removidos respondem `404`;
+- descoberta oficial retornou somente as quatro ferramentas de leitura
+  documentadas e a chamada de `search_products` foi processada sem erro.
+
+Teste HTTP com JWT real, consentimento OAuth completo, RLS/grants remotos e
+rate limiting específico do MCP permanecem `não confirmados`. Nenhum segredo ou
+`service_role` foi usado nessa validação local.
+
 O formulário público de contato envia ao EmailJS apenas assunto, nome, telefone
 opcional, e-mail e mensagem. O template usa variáveis com chaves duplas
 (`{{variavel}}`), preservando o escaping nativo do EmailJS; chaves triplas são
@@ -121,21 +144,21 @@ canônico não estiver presente ou se outro ref Supabase for incorporado.
 
 ## Estado dos achados
 
-| ID     | Estado em 29/07/2026                   | Próxima evidência                                                |
-| ------ | -------------------------------------- | ---------------------------------------------------------------- |
-| AUD-01 | Parcial                                | Catálogo e testes registrados; código versionado.                |
-| AUD-02 | Replay bloqueado na migration de parceiros | Reconciliar produção antes de qualquer migration corretiva.      |
-| AUD-03 | Aplicado, não retestado funcionalmente | Matriz de grants do catálogo remoto.                             |
-| AUD-04 | Aplicado, não retestado funcionalmente | Admin=true e usuário comum=false sem recursão.                   |
-| AUD-05 | Parcial                                | Concorrência e outbox por destinatário.                          |
-| AUD-06 | Parcial                                | Snapshots server-side e limites.                                 |
-| AUD-07 | Implementado localmente                | Deploy Cloudflare e teste de abuso.                              |
-| AUD-08 | Pendente                               | Quota e destinatário verificado.                                 |
-| AUD-09 | Pendente                               | Submissão e outbox transacionais.                                |
-| AUD-10 | Parcial                                | Limites MIME/tamanho e validação de conteúdo.                    |
-| AUD-11 | Parcial                                | Constraints restantes e backfill.                                |
-| AUD-12 | `fast-uri` corrigido; risco residual documentado | Tratar os 13 registros restantes em lotes isolados.             |
-| AUD-13 | CI local e remoto validado               | Manter os gates e adicionar replay SQL após sanear a trilha.     |
+| ID     | Estado em 29/07/2026                             | Próxima evidência                                            |
+| ------ | ------------------------------------------------ | ------------------------------------------------------------ |
+| AUD-01 | Parcial                                          | Catálogo e testes registrados; código versionado.            |
+| AUD-02 | Replay bloqueado na migration de parceiros       | Reconciliar produção antes de qualquer migration corretiva.  |
+| AUD-03 | Aplicado, não retestado funcionalmente           | Matriz de grants do catálogo remoto.                         |
+| AUD-04 | Aplicado, não retestado funcionalmente           | Admin=true e usuário comum=false sem recursão.               |
+| AUD-05 | Parcial                                          | Concorrência e outbox por destinatário.                      |
+| AUD-06 | Parcial                                          | Snapshots server-side e limites.                             |
+| AUD-07 | Implementado localmente                          | Deploy Cloudflare e teste de abuso.                          |
+| AUD-08 | Pendente                                         | Quota e destinatário verificado.                             |
+| AUD-09 | Pendente                                         | Submissão e outbox transacionais.                            |
+| AUD-10 | Parcial                                          | Limites MIME/tamanho e validação de conteúdo.                |
+| AUD-11 | Parcial                                          | Constraints restantes e backfill.                            |
+| AUD-12 | `fast-uri` corrigido; risco residual documentado | Tratar os 13 registros restantes em lotes isolados.          |
+| AUD-13 | CI local e remoto validado                       | Manter os gates e adicionar replay SQL após sanear a trilha. |
 
 Em 13/08/2026, a resolução transitiva de `fast-uri` foi atualizada de `3.1.4`
 para `3.1.5` exclusivamente no lockfile. O audit online passou de 14 para 13

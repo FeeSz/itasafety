@@ -23,7 +23,10 @@ Usar `<model-viewer>` 3.5.0 com modelo self-hosted, encapsulado em
   bundler, com 160.436 bytes, material convertido de Spec/Gloss para Metal/Rough,
   texturas WebP de 1024 px e Draco;
 - o módulo de `model-viewer` é importado dinamicamente de `unpkg.com` após
-  `IntersectionObserver` e uma janela de tempo ocioso;
+  `IntersectionObserver` e uma janela de tempo ocioso limitada a 900 ms, com
+  fallback de agendamento em 160 ms;
+- somente a rota `/` antecipa a conexão ao runtime com `preconnect` e
+  `dns-prefetch`; nenhuma outra rota recebe essa referência;
 - o viewer usa `camera-controls`, `interaction-prompt="none"`, `disable-zoom`,
   canvas interativo de 120% do stage, câmera travada em 2,64 m,
   `environment-image="neutral"`, `loading="lazy"` e `reveal="auto"`; a combinação

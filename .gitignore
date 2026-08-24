@@ -72,8 +72,6 @@ bun-debug.log*
 supabase/.branches
 supabase/.temp
 
-# lovable (se gerar cache/temp local)
-.lovable/cache
 
 # nunca permitir arquivos sensíveis na pasta pública do site
 public/.env*

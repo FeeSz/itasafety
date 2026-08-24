@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
     try {
       await verifyAdminAccess();
     } catch {
-      throw redirect({ to: "/" });
+      throw redirect({ to: "/catalogo" });
     }
   },
   component: AdminLayout,
@@ -115,7 +115,7 @@ function AdminLayout() {
           </div>
           <div className="flex items-center gap-2">
             <Link
-              to="/"
+              to="/catalogo"
               className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-ink-muted hover:bg-surface-sunken"
             >
               <Home className="size-4" /> Ver site

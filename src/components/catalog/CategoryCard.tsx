@@ -1,30 +1,41 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { Category } from "@/lib/categories";
 
-export default function CategoryCard({ category }: { category: Category }) {
+export default function CategoryCard({
+  category,
+  productCount,
+}: {
+  category: Category;
+  productCount: number;
+}) {
   const Icon = category.icon;
+  const productLabel = productCount === 1 ? "produto" : "produtos";
 
   return (
     <Link
       to="/departamento/$slug"
       params={{ slug: category.slug }}
-      aria-label={`Ver produtos de ${category.title}`}
-      className="focus-ring motion-surface group flex min-h-40 flex-col rounded-lg border border-border bg-surface-muted p-4 hover:border-primary/30 hover:bg-surface hover:shadow-subtle"
+      aria-label={`Ver ${productCount} ${productLabel} de ${category.title}`}
+      className="focus-ring group grid min-h-32 grid-cols-[3rem_minmax(0,1fr)_2rem] items-center gap-4 border-t border-border py-6 sm:min-h-40 sm:grid-cols-[4rem_minmax(0,1fr)_2rem] sm:gap-6 sm:py-8"
     >
-      <div className="flex items-start justify-between gap-3">
-        <span className="motion-colors grid size-11 place-items-center rounded-md border border-border bg-surface text-primary group-hover:border-primary/20 group-hover:bg-primary group-hover:text-white">
-          <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+      <span className="motion-colors grid size-12 place-items-center text-primary sm:size-16">
+        <Icon className="size-7 sm:size-8" strokeWidth={1.5} aria-hidden />
+      </span>
+
+      <span className="min-w-0">
+        <span className="motion-colors block text-h3 font-semibold tracking-tight text-foreground group-hover:text-primary group-focus-visible:text-primary">
+          {category.title}
         </span>
-        <ArrowUpRight
-          className="motion-transform size-4 text-foreground-subtle group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
-          aria-hidden
-        />
-      </div>
-      <h3 className="mt-auto text-pretty text-title font-semibold text-foreground">
-        {category.title}
-      </h3>
-      <span className="mt-1 text-caption text-foreground-muted">Explorar categoria</span>
+        <span className="mt-2 block text-body-sm font-medium text-foreground-muted">
+          <span className="tabular-nums">{productCount}</span> {productLabel} no catálogo
+        </span>
+      </span>
+
+      <ArrowRight
+        className="motion-control size-5 text-foreground-subtle opacity-60 group-hover:translate-x-1 group-hover:text-primary group-hover:opacity-100 group-focus-visible:translate-x-1 group-focus-visible:text-primary group-focus-visible:opacity-100"
+        aria-hidden
+      />
     </Link>
   );
 }

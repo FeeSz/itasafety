@@ -51,7 +51,7 @@ function AuthCallbackPage() {
             if (isAdmin) {
               navigate({ to: "/admin", replace: true });
             } else {
-              navigate({ to: "/", replace: true });
+              navigate({ to: "/catalogo", replace: true });
             }
           }
         } else {

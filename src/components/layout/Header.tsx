@@ -1,15 +1,10 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import {
-  Building2,
   ChevronDown,
-  ClipboardList,
-  LayoutDashboard,
   LogOut,
   Menu,
   Search,
-  Settings,
   ShoppingCart,
-  User,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -37,8 +32,25 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuoteCart } from "@/hooks/use-quote-cart";
 
-const navLinkClass =
-  "focus-ring motion-colors inline-flex min-h-11 items-center rounded-md px-3 text-body-sm font-medium text-foreground-muted hover:bg-accent hover:text-accent-foreground";
+const primaryNavItems = [
+  {
+    to: "/catalogo",
+    label: "Catálogo",
+    activePrefixes: ["/catalogo", "/departamento/", "/detalhes/"],
+  },
+  { to: "/categorias", label: "Categorias", activePrefixes: ["/categorias"] },
+  { to: "/sobre", label: "Empresa", activePrefixes: ["/sobre", "/quemsomos"] },
+  { to: "/contato", label: "Contato", activePrefixes: ["/contato", "/localizacao"] },
+] as const;
+
+const primaryNavLinkClass =
+  "focus-ring relative inline-flex min-h-11 items-center rounded-sm px-2 text-body-sm font-medium tracking-tight text-foreground-muted transition-colors duration-200 after:absolute after:inset-x-2 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-200 hover:text-foreground hover:after:scale-x-100 focus-visible:after:scale-x-100 motion-reduce:transition-none motion-reduce:after:transition-none";
+
+function isPrimaryNavItemActive(pathname: string, activePrefixes: readonly string[]) {
+  return activePrefixes.some((prefix) =>
+    prefix.endsWith("/") ? pathname.startsWith(prefix) : pathname === prefix,
+  );
+}
 
 function firstNameFrom(email?: string, fullName?: string) {
   const candidate = fullName?.trim().split(/\s+/)[0] || email?.split("@")[0];
@@ -75,78 +87,43 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-surface/95 backdrop-blur-sm">
-      <Container className="flex h-16 items-center gap-2 sm:gap-3">
-        <Logo imageClassName="h-12 origin-center scale-[1.18]" />
+    <header className="sticky top-0 z-50 border-b border-hairline bg-surface">
+      <Container className="flex h-16 items-center gap-2 lg:h-20 lg:gap-4">
+        <Logo className="shrink-0" imageClassName="h-16 lg:h-20" />
 
         <nav
           inert={desktopSearchOpen}
           aria-hidden={desktopSearchOpen}
-          className={`ml-4 hidden flex-1 items-center gap-1 transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none lg:flex ${
+          className={`ml-4 hidden flex-1 items-center gap-2 transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none lg:flex ${
             desktopSearchOpen ? "pointer-events-none -translate-x-2 opacity-0" : "opacity-100"
           }`}
           aria-label="Navegação principal"
         >
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button type="button" className={navLinkClass}>
-                Explorar
-                <ChevronDown className="size-4" aria-hidden />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-64">
-              <DropdownMenuLabel className="px-3 text-caption font-semibold text-foreground-subtle">
-                Produtos
-              </DropdownMenuLabel>
-              <DropdownMenuItem asChild className="cursor-pointer p-0">
-                <Link to="/catalogo" className="w-full px-3 py-2.5">
-                  <span className="block font-semibold text-foreground">Catálogo</span>
-                  <span className="mt-0.5 block text-caption text-foreground-muted">
-                    Buscar, descobrir e selecionar produtos
-                  </span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="cursor-pointer p-0">
-                <Link to="/categorias" className="w-full px-3 py-2.5">
-                  <span className="block font-semibold text-foreground">Categorias</span>
-                  <span className="mt-0.5 block text-caption text-foreground-muted">
-                    Ver o índice completo
-                  </span>
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button type="button" className={navLinkClass}>
-                Empresa
-                <ChevronDown className="size-4" aria-hidden />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-52">
-              <DropdownMenuItem asChild className="cursor-pointer p-0">
-                <Link to="/sobre" className="w-full px-3 py-2.5 font-semibold">
-                  Sobre
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="cursor-pointer p-0">
-                <Link to="/contato" className="w-full px-3 py-2.5 font-semibold">
-                  Contato
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {primaryNavItems.map((item) => {
+            const active = isPrimaryNavItemActive(pathname, item.activePrefixes);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                aria-current={active ? "page" : undefined}
+                className={`${primaryNavLinkClass} ${
+                  active ? "font-semibold text-foreground after:scale-x-100" : ""
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        <div className="ml-auto flex items-center gap-1 lg:border-l lg:border-hairline lg:pl-4">
           <HeaderCatalogSearch mobile className="flex lg:hidden" />
           <HeaderCatalogSearch className="hidden lg:flex" onExpandedChange={setDesktopSearchOpen} />
 
           <Link
             to="/carrinho"
             aria-label={count > 0 ? `Lista de cotação com ${count} unidades` : "Lista de cotação"}
-            className="focus-ring motion-colors relative inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-3 text-label font-semibold text-white shadow-subtle hover:bg-primary-hover sm:px-4"
+            className="focus-ring relative inline-flex min-h-11 items-center gap-2 rounded-sm bg-primary px-4 text-label font-semibold text-white transition-colors duration-200 hover:bg-primary-hover motion-reduce:transition-none"
           >
             <ShoppingCart className="size-5" aria-hidden />
             <span className="hidden sm:inline">Cotação</span>
@@ -163,10 +140,10 @@ export default function Header() {
                 <button
                   type="button"
                   aria-label="Abrir menu da conta"
-                  className="focus-ring motion-colors hidden min-h-11 items-center gap-2 rounded-lg px-2.5 text-label font-semibold text-foreground hover:bg-accent lg:inline-flex"
+                  className="focus-ring hidden min-h-11 items-center gap-2 rounded-sm px-2 text-label font-semibold text-foreground transition-colors duration-200 hover:text-primary lg:inline-flex motion-reduce:transition-none"
                 >
                   <span
-                    className="grid size-8 place-items-center rounded-full bg-primary-muted text-caption font-bold text-primary"
+                    className="grid size-8 place-items-center rounded-sm bg-primary-muted text-caption font-bold text-primary"
                     aria-hidden
                   >
                     {firstName.charAt(0)}
@@ -186,12 +163,12 @@ export default function Header() {
             <Link
               to="/auth"
               search={{ mode: "login" }}
-              className="focus-ring motion-colors hidden min-h-11 items-center rounded-lg px-4 text-label font-semibold text-foreground hover:bg-accent hover:text-primary lg:inline-flex"
+              className="focus-ring hidden min-h-11 items-center rounded-sm px-2 text-label font-semibold text-foreground transition-colors duration-200 hover:text-primary lg:inline-flex motion-reduce:transition-none"
             >
               Entrar
             </Link>
           ) : (
-            <span className="skeleton hidden h-11 w-24 rounded-md lg:block" aria-hidden />
+            <span className="skeleton hidden h-11 w-24 rounded-sm lg:block" aria-hidden />
           )}
 
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -199,21 +176,21 @@ export default function Header() {
               <button
                 type="button"
                 aria-label="Abrir menu"
-                className="focus-ring motion-colors inline-grid size-11 place-items-center rounded-md text-foreground hover:bg-accent hover:text-accent-foreground lg:hidden"
+                className="focus-ring inline-grid size-11 place-items-center rounded-sm text-foreground transition-colors duration-200 hover:text-primary lg:hidden motion-reduce:transition-none"
               >
                 <Menu className="size-6" aria-hidden />
               </button>
             </SheetTrigger>
             <SheetContent
               side="right"
-              className="flex w-full max-w-sm flex-col gap-0 border-border bg-surface p-0"
+              className="flex w-full max-w-md flex-col gap-0 border-hairline bg-surface p-0"
             >
-              <SheetHeader className="border-b border-border px-6 pb-5 pt-6 text-left">
-                <SheetTitle>Navegação</SheetTitle>
-                <SheetDescription>Explore a ItaSafety e acesse sua lista.</SheetDescription>
+              <SheetHeader className="border-b border-hairline px-6 py-6 text-left">
+                <SheetTitle className="text-title-sm tracking-tight">Menu</SheetTitle>
+                <SheetDescription>Navegue pelo catálogo e pelos canais ItaSafety.</SheetDescription>
               </SheetHeader>
 
-              <div className="border-b border-border px-4 py-4">
+              <div className="border-b border-hairline px-4 py-4">
                 <SearchBox
                   id="mobile-header-search"
                   onNavigate={() => setMobileOpen(false)}
@@ -221,36 +198,41 @@ export default function Header() {
                 />
               </div>
 
-              <nav className="flex-1 overflow-y-auto px-4 py-5" aria-label="Navegação móvel">
-                <MobileSection title="Explorar">
-                  <MobileLink to="/catalogo" onNavigate={() => setMobileOpen(false)}>
-                    Catálogo
-                  </MobileLink>
-                  <MobileLink to="/categorias" onNavigate={() => setMobileOpen(false)}>
-                    Categorias
-                  </MobileLink>
-                </MobileSection>
-                <MobileSection title="Empresa">
-                  <MobileLink to="/sobre" onNavigate={() => setMobileOpen(false)}>
-                    Sobre
-                  </MobileLink>
-                  <MobileLink to="/contato" onNavigate={() => setMobileOpen(false)}>
-                    Contato
-                  </MobileLink>
-                </MobileSection>
-                <MobileSection title="Utilidades">
-                  <MobileLink to="/carrinho" onNavigate={() => setMobileOpen(false)}>
-                    Lista de cotação{count > 0 ? ` (${count})` : ""}
-                  </MobileLink>
-                  {user && (
-                    <MobileLink to="/minhas-cotacoes" onNavigate={() => setMobileOpen(false)}>
-                      Minhas cotações
+              <nav className="flex-1 overflow-y-auto px-4 py-6" aria-label="Navegação móvel">
+                <div className="grid gap-2">
+                  {primaryNavItems.map((item) => {
+                    const active = isPrimaryNavItemActive(pathname, item.activePrefixes);
+                    return (
+                      <MobileLink
+                        key={item.to}
+                        to={item.to}
+                        active={active}
+                        onNavigate={() => setMobileOpen(false)}
+                      >
+                        {item.label}
+                      </MobileLink>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-8 border-t border-hairline pt-4">
+                  <p className="px-4 text-caption font-semibold uppercase tracking-wide text-foreground-muted">
+                    Sua área
+                  </p>
+                  <div className="mt-2 grid gap-2">
+                    <MobileLink to="/carrinho" onNavigate={() => setMobileOpen(false)}>
+                      Lista de cotação{count > 0 ? ` (${count})` : ""}
                     </MobileLink>
-                  )}
-                </MobileSection>
+                    {user && (
+                      <MobileLink to="/minhas-cotacoes" onNavigate={() => setMobileOpen(false)}>
+                        Minhas cotações
+                      </MobileLink>
+                    )}
+                  </div>
+                </div>
               </nav>
 
-              <div className="border-t border-border p-4">
+              <div className="border-t border-hairline p-4">
                 {user ? (
                   <div className="space-y-2">
                     <p className="px-2 text-body-sm font-semibold text-foreground">
@@ -260,9 +242,8 @@ export default function Header() {
                       <SheetClose asChild>
                         <Link
                           to="/admin"
-                          className="focus-ring motion-colors flex min-h-11 items-center gap-2 rounded-md px-3 text-body-sm font-semibold text-foreground hover:bg-accent"
+                          className="focus-ring flex min-h-11 items-center rounded-sm px-4 text-body-sm font-semibold text-foreground transition-colors duration-200 hover:text-primary motion-reduce:transition-none"
                         >
-                          <LayoutDashboard className="size-4 text-brand-blue" aria-hidden />
                           Painel administrativo
                         </Link>
                       </SheetClose>
@@ -273,7 +254,7 @@ export default function Header() {
                         setMobileOpen(false);
                         void signOut();
                       }}
-                      className="focus-ring motion-colors flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-body-sm font-semibold text-danger hover:bg-danger-muted"
+                      className="focus-ring flex min-h-11 w-full items-center gap-2 rounded-sm px-4 text-body-sm font-semibold text-danger transition-colors duration-200 hover:bg-danger-muted motion-reduce:transition-none"
                     >
                       <LogOut className="size-4" aria-hidden />
                       Sair
@@ -284,7 +265,7 @@ export default function Header() {
                     <Link
                       to="/auth"
                       search={{ mode: "login" }}
-                      className="focus-ring motion-colors inline-flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-5 text-body-sm font-semibold text-white hover:bg-primary-hover"
+                      className="focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-sm bg-primary px-4 text-body-sm font-semibold text-white transition-colors duration-200 hover:bg-primary-hover motion-reduce:transition-none"
                     >
                       Entrar ou criar conta
                     </Link>
@@ -347,7 +328,7 @@ function HeaderCatalogSearch({
         <div
           className={
             mobile
-              ? "fixed inset-x-3 top-[4.5rem] z-50"
+              ? "fixed inset-x-4 top-20 z-50"
               : "absolute right-0 top-0 z-[60] w-[min(42rem,calc(100vw-31rem))] 2xl:w-[46rem]"
           }
         >
@@ -394,7 +375,7 @@ function HeaderCatalogSearch({
           }}
           aria-label="Abrir busca no catálogo"
           aria-expanded="false"
-          className="focus-ring motion-colors grid size-11 place-items-center rounded-lg text-foreground-muted hover:bg-accent hover:text-primary"
+          className="focus-ring grid size-11 place-items-center rounded-sm text-foreground-muted transition-colors duration-200 hover:text-primary motion-reduce:transition-none"
         >
           <Search className="size-5" aria-hidden />
         </button>
@@ -409,7 +390,7 @@ const landingNavLinkClass =
 function LandingHeader() {
   return (
     <header className="absolute inset-x-0 top-0 z-50 bg-transparent">
-      <div className="mx-auto flex h-20 w-full max-w-[1600px] items-center px-4 sm:px-7 lg:px-8">
+      <div className="mx-auto flex h-20 w-full max-w-[1600px] items-center px-4 sm:px-8">
         <Logo imageClassName="h-12 origin-center scale-[1.18] sm:h-14 sm:scale-[1.15]" />
         <nav
           className="ml-3 flex items-center gap-0 sm:ml-7 sm:gap-1 lg:ml-12"
@@ -442,10 +423,10 @@ function AccountMenu({
   onSignOut: () => Promise<void>;
 }) {
   return (
-    <DropdownMenuContent align="end" sideOffset={8} className="w-80 rounded-xl p-2">
-      <DropdownMenuLabel className="flex items-center gap-3 px-3 py-3">
+    <DropdownMenuContent align="end" sideOffset={8} className="w-72 rounded-lg border-hairline p-2">
+      <DropdownMenuLabel className="flex items-center gap-2 px-2 py-2">
         <span
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-muted text-label font-bold text-primary"
+          className="grid size-8 shrink-0 place-items-center rounded-sm bg-primary-muted text-caption font-bold text-primary"
           aria-hidden
         >
           {(fullName || email || "I").charAt(0).toUpperCase()}
@@ -455,43 +436,21 @@ function AccountMenu({
             {fullName || "Sua conta"}
           </span>
           {email && (
-            <span className="mt-0.5 block truncate text-caption font-normal text-foreground-muted">
+            <span className="mt-1 block truncate text-caption font-normal text-foreground-muted">
               {email}
             </span>
           )}
         </span>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
-      <AccountLink
-        to="/minhas-cotacoes"
-        icon={ClipboardList}
-        label="Minhas cotações"
-        description="Acompanhe solicitações e respostas"
-      />
-      <AccountLink
-        to="/perfil"
-        icon={Building2}
-        label="Perfil da empresa"
-        description="Dados de contato e identificação"
-      />
-      <AccountLink
-        to="/configuracoes"
-        icon={Settings}
-        label="Configurações"
-        description="Preferências da sua conta"
-      />
-      {isAdmin && (
-        <AccountLink
-          to="/admin"
-          icon={LayoutDashboard}
-          label="Painel administrativo"
-          description="Gestão do catálogo e atendimento"
-        />
-      )}
+      <AccountLink to="/minhas-cotacoes" label="Minhas cotações" />
+      <AccountLink to="/perfil" label="Perfil da empresa" />
+      <AccountLink to="/configuracoes" label="Configurações" />
+      {isAdmin && <AccountLink to="/admin" label="Painel administrativo" />}
       <DropdownMenuSeparator />
       <DropdownMenuItem
         onSelect={() => void onSignOut()}
-        className="min-h-11 cursor-pointer rounded-lg px-3 font-semibold text-danger focus:bg-danger-muted focus:text-danger"
+        className="min-h-11 cursor-pointer rounded-sm px-2 font-semibold text-danger focus:bg-danger-muted focus:text-danger"
       >
         <LogOut className="size-4" aria-hidden />
         Sair
@@ -502,50 +461,31 @@ function AccountMenu({
 
 function AccountLink({
   to,
-  icon: Icon,
   label,
-  description,
 }: {
   to: "/minhas-cotacoes" | "/perfil" | "/configuracoes" | "/admin";
-  icon: typeof User;
   label: string;
-  description: string;
 }) {
   return (
     <DropdownMenuItem asChild className="cursor-pointer p-0">
-      <Link to={to} className="flex min-h-14 w-full items-center gap-3 rounded-lg px-3 py-2">
-        <Icon className="size-4 shrink-0 text-primary" strokeWidth={1.8} aria-hidden />
-        <span className="min-w-0">
-          <span className="block text-body-sm font-semibold text-foreground">{label}</span>
-          <span className="mt-0.5 block text-caption font-normal text-foreground-muted">
-            {description}
-          </span>
-        </span>
+      <Link
+        to={to}
+        className="flex min-h-11 w-full items-center rounded-sm px-2 text-body-sm font-semibold text-foreground"
+      >
+        {label}
       </Link>
     </DropdownMenuItem>
   );
 }
 
-function MobileSection({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="mb-6" aria-labelledby={`mobile-${title.toLowerCase()}`}>
-      <h2
-        id={`mobile-${title.toLowerCase()}`}
-        className="px-3 text-caption font-semibold text-primary"
-      >
-        {title}
-      </h2>
-      <div className="mt-2 grid">{children}</div>
-    </section>
-  );
-}
-
 function MobileLink({
   to,
+  active = false,
   onNavigate,
   children,
 }: {
   to: "/catalogo" | "/categorias" | "/sobre" | "/contato" | "/carrinho" | "/minhas-cotacoes";
+  active?: boolean;
   onNavigate: () => void;
   children: React.ReactNode;
 }) {
@@ -554,7 +494,10 @@ function MobileLink({
       <Link
         to={to}
         onClick={onNavigate}
-        className="focus-ring motion-colors flex min-h-12 items-center rounded-md px-3 text-body font-semibold text-foreground hover:bg-accent hover:text-accent-foreground"
+        aria-current={active ? "page" : undefined}
+        className={`focus-ring flex min-h-12 items-center rounded-sm px-4 text-body text-foreground transition-colors duration-200 hover:text-primary motion-reduce:transition-none ${
+          active ? "font-semibold text-primary" : "font-medium"
+        }`}
       >
         {children}
       </Link>

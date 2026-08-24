@@ -1,15 +1,12 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - tanstackStart, viteReact, tailwindcss, tsConfigPaths, cloudflare (build-only),
-//     componentTagger (dev-only), VITE_* env injection, @ path alias, React/TanStack dedupe,
-//     error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/tanstack/vite";
-import type { Plugin } from "vite";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import react from "@vitejs/plugin-react";
+import { nitro } from "nitro/vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
+import tsConfigPaths from "vite-tsconfig-paths";
 
 const GITHUB_PAGES_BASE = "/itasafety/";
 
@@ -36,16 +33,9 @@ function shouldSkipPublicEntry(relativePath: string): boolean {
 
   if (
     segments.some((segment) =>
-      [
-        ".git",
-        ".github",
-        ".wrangler",
-        ".tanstack",
-        ".lovable",
-        "node_modules",
-        "dist",
-        ".vscode",
-      ].includes(segment),
+      [".git", ".github", ".wrangler", ".tanstack", "node_modules", "dist", ".vscode"].includes(
+        segment,
+      ),
     )
   ) {
     return true;
@@ -117,45 +107,115 @@ function localUiModeOnlyPlugin(): Plugin {
 
 const isGithubPagesBuild =
   process.env.GITHUB_PAGES === "true" || process.argv.includes("github-pages");
-const githubPagesViteConfig = isGithubPagesBuild
-  ? {
-      base: GITHUB_PAGES_BASE,
-      build: {
-        outDir: "dist/github-pages",
-      },
-      define: {
-        "import.meta.env.VITE_SITE_URL": JSON.stringify("https://feesz.github.io/itasafety"),
-        "import.meta.env.SITE_URL": JSON.stringify("https://feesz.github.io/itasafety"),
-      },
-    }
-  : {};
 
 // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-// @cloudflare/vite-plugin builds from this — wrangler.jsonc main alone is insufficient.
-export default defineConfig({
-  nitro: isGithubPagesBuild ? false : undefined,
-  plugins: [localUiModeOnlyPlugin(), safePublicBuildPlugin()],
-  vite: githubPagesViteConfig,
-  tanstackStart: {
-    router: {
-      basepath: isGithubPagesBuild ? GITHUB_PAGES_BASE : "/",
-    },
-    server: { entry: "server" },
-    spa: isGithubPagesBuild
+// Nitro builds from this entry; wrangler.jsonc main alone is insufficient.
+export default defineConfig(({ command, mode }) => {
+  const loadedPublicEnv = loadEnv(mode, process.cwd(), "VITE_");
+  const publicEnvDefine = Object.fromEntries(
+    Object.entries(loadedPublicEnv).map(([key, value]) => [
+      `import.meta.env.${key}`,
+      JSON.stringify(value),
+    ]),
+  );
+  const isDevelopmentBuild = command === "build" && mode === "development";
+
+  return {
+    base: isGithubPagesBuild ? GITHUB_PAGES_BASE : undefined,
+    build: isGithubPagesBuild
       ? {
-          enabled: true,
-          maskPath: "/",
-          prerender: {
-            outputPath: "/_shell",
-            crawlLinks: false,
+          outDir: "dist/github-pages",
+        }
+      : undefined,
+    define: {
+      ...publicEnvDefine,
+      ...(isGithubPagesBuild
+        ? {
+            "import.meta.env.VITE_SITE_URL": JSON.stringify("https://feesz.github.io/itasafety"),
+            "import.meta.env.SITE_URL": JSON.stringify("https://feesz.github.io/itasafety"),
+          }
+        : {}),
+    },
+    environments: isDevelopmentBuild
+      ? {
+          client: {
+            define: {
+              "process.env.NODE_ENV": JSON.stringify("development"),
+            },
           },
         }
       : undefined,
-    prerender: isGithubPagesBuild
-      ? {
-          enabled: true,
-          failOnError: false,
-        }
-      : undefined,
-  },
+    esbuild: isDevelopmentBuild ? { keepNames: true } : undefined,
+    css: { transformer: "lightningcss" },
+    resolve: {
+      alias: {
+        "@": path.resolve(process.cwd(), "src"),
+      },
+      dedupe: [
+        "react",
+        "react-dom",
+        "react/jsx-runtime",
+        "react/jsx-dev-runtime",
+        "@tanstack/react-query",
+        "@tanstack/query-core",
+      ],
+    },
+    optimizeDeps: {
+      include: [
+        "react",
+        "react-dom",
+        "react-dom/client",
+        "react/jsx-runtime",
+        "react/jsx-dev-runtime",
+      ],
+      ignoreOutdatedRequests: true,
+    },
+    server: {
+      host: "::",
+      port: 8080,
+      watch: {
+        awaitWriteFinish: {
+          stabilityThreshold: 1_000,
+          pollInterval: 100,
+        },
+      },
+    },
+    plugins: [
+      tailwindcss(),
+      tsConfigPaths({ projects: ["./tsconfig.json"] }),
+      tanstackStart({
+        importProtection: {
+          behavior: "error",
+          client: {
+            files: ["**/server/**"],
+            specifiers: ["server-only"],
+          },
+        },
+        router: {
+          basepath: isGithubPagesBuild ? GITHUB_PAGES_BASE : "/",
+        },
+        server: { entry: "server" },
+        spa: isGithubPagesBuild
+          ? {
+              enabled: true,
+              maskPath: "/",
+              prerender: {
+                outputPath: "/_shell",
+                crawlLinks: false,
+              },
+            }
+          : undefined,
+        prerender: isGithubPagesBuild
+          ? {
+              enabled: true,
+              failOnError: false,
+            }
+          : undefined,
+      }),
+      ...(isGithubPagesBuild ? [] : [nitro({ defaultPreset: "cloudflare-module" })]),
+      react(),
+      localUiModeOnlyPlugin(),
+      safePublicBuildPlugin(),
+    ],
+  };
 });

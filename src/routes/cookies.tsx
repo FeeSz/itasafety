@@ -28,7 +28,7 @@ function CookiesPage() {
           <div className="mx-auto max-w-3xl space-y-10 leading-relaxed text-ink-muted">
             <Row
               tag="Essenciais"
-              text="Garantem funcionamento básico: roteamento, sessão e preferências de consentimento. Não podem ser desativados."
+              text="Garantem funcionamento básico: roteamento, sessão, preferências de consentimento e o reconhecimento de que a apresentação institucional já foi visitada. Não armazenam dados pessoais e não podem ser desativados."
             />
             <Row
               tag="Analytics (opcional)"

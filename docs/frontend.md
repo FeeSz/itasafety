@@ -126,7 +126,8 @@ colunas. Contexto e CTAs ficam imediatamente abaixo da headline; a área visual
 `/models/ppe-visor.glb`, convertido de Spec/Gloss para Metal/Rough e otimizado
 com texturas WebP de 1024 px e Draco. O
 componente é carregado dinamicamente somente na Landing, inicializa após
-proximidade da viewport e tempo ocioso e mantém um poster PNG de 640 × 400 px
+proximidade da viewport e uma janela ociosa máxima de 900 ms, com fallback de
+agendamento em 160 ms, e mantém um poster PNG de 640 × 400 px
 no mesmo espaço durante carregamento ou falha. O objeto aparece diretamente
 sobre o fundo do Hero, sem moldura, card, borda, radius ou sombra de container;
 um gradiente ambiental e uma sombra de contato radiais preservam a leitura
@@ -151,6 +152,8 @@ atribuição CC BY 4.0 a Lanzaman e Sketchfab permanece visível na área legal 
 Footer somente na Landing, sem competir com a apresentação do produto. A
 inspeção visual em rotação completa não encontrou marca de fabricante no asset;
 o modelo continua sendo referência visual, não SKU, certificação ou CA ItaSafety.
+Somente a rota `/` adiciona `preconnect` e `dns-prefetch` para `unpkg.com`; o
+Catálogo continua sem referência ao runtime 3D.
 
 `LandingReasons` adota o ritmo solicitado pela referência: superfície
 `#f5f5f7`, trilho horizontal e quatro cards de `372 × 492 px` com radius de
@@ -165,7 +168,17 @@ O header possui uma variante exclusiva da rota `/`: transparente, sem busca,
 cotação, conta, dropdowns ou menu hambúrguer. Início, Motivos e Perguntas são
 âncoras semânticas de 44 px com underline progressivo em hover e foco. A
 navegação fica agrupada junto à marca, com logo maior somente na Landing. O
-header funcional das demais rotas permanece inalterado.
+header funcional das demais rotas mantém contrato e composição próprios.
+
+A rota `/` também funciona como apresentação de primeira visita. Um Server
+Function lê o cookie essencial `itasafety_landing_seen_v1` antes da renderização:
+na ausência do cookie, entrega a Landing e registra a preferência por 365 dias;
+nas visitas seguintes, redireciona no servidor para `/catalogo`, sem flash da
+interface institucional. O cookie é `HttpOnly`, `SameSite=Lax`, não contém dado
+pessoal e usa `Secure` em produção. A autenticação mantém seu próprio contrato,
+mas os destinos padrão após login também são `/catalogo` para usuários comuns e
+`/admin` para administradores. A marca clicável do Header e do Footer aponta
+sempre para `/catalogo`; a Landing volta a ser exibida após limpar os dados do site.
 
 `InteractivePhone`, Product Family, full-bleed, jornada intermediária e CTA final
 não participam mais da árvore ativa da Landing. A página renderizada contém
@@ -296,15 +309,34 @@ responsivo. Em smartphones, categorias e produtos mantêm largura legível e
 rolagem horizontal; em desktop, o hero usa uma composição assimétrica com um
 visual dominante e dois módulos secundários.
 
+`/categorias` funciona como índice tipográfico da taxonomia local. A abertura
+mostra as quantidades derivadas de `CATEGORIES` e `LOCAL_CATALOG_PRODUCTS`; a
+lista usa duas colunas em desktop e uma em mobile, sem transformar cada destino
+em um card com borda, fundo e sombra. Cada item preserva o pictograma semântico,
+o nome da categoria, a contagem publicada e um único affordance de navegação.
+
 O header funcional compartilhado pelas rotas pós-Landing mantém navegação,
-conta e cotação. A lupa abre uma superfície sobreposta ancorada à direita, que
+conta e cotação. Em desktop, os antigos agrupamentos genéricos `Explorar` e
+`Empresa` foram substituídos por quatro destinos diretos: Catálogo, Categorias,
+Empresa e Contato. O destino atual combina peso tipográfico, underline e
+`aria-current`, sem depender apenas de cor. A marca ganhou escala compatível com
+a assinatura real do asset e as utilidades foram separadas da navegação por uma
+única hairline estrutural. Busca, conta e menu usam ícones somente quando há uma
+ação funcional; o CTA de cotação preserva destaque sem shadow ou formato de pill.
+
+A lupa abre uma superfície sobreposta ancorada à direita, que
 se expande em sequência para a esquerda sem deslocar as demais ações. Durante o
 modo de busca, a navegação funcional sai visualmente e fica inerte para não ser
 coberta, inclusive quando a conta autenticada ocupa mais espaço. O fechamento
 executa a sequência inversa, restaura a navegação em paralelo ao recolhimento e
 só então devolve a lupa. O painel de até seis sugestões acompanha integralmente
 a largura do campo e impede rolagem horizontal; Enter e a ação final conduzem
-para `/catalogo?q=...`. Em mobile, o mesmo contrato aparece no menu lateral.
+para `/catalogo?q=...`.
+
+Em mobile, busca, cotação e menu preservam targets de 44 px. O menu lateral usa a
+mesma navegação direta do desktop, seguida por uma área secundária para lista de
+cotação, conta e administração quando aplicável; headings e containers
+redundantes foram removidos para reduzir densidade visual.
 
 A busca usa o parâmetro `q` da URL e filtra nome, código interno, categoria,
 descrição e CA nos 96 registros recuperados do site público legado em
@@ -425,11 +457,14 @@ interface.
 
 ## Rotas MCP e OAuth
 
-- `/mcp`: endpoint MCP;
-- `/.mcp/list-tools`: listagem de ferramentas;
-- `/.mcp/invoke-tool/$tool`: invocação;
-- `/.well-known/oauth-protected-resource`: metadados OAuth;
-- `/.lovable/oauth/consent`: consentimento.
+- `/mcp`: endpoint Streamable HTTP do SDK oficial do Model Context Protocol;
+- `/.well-known/oauth-protected-resource`: metadados OAuth do recurso protegido;
+- `/oauth/consent`: consentimento OAuth atendido diretamente pelo Supabase Auth.
+
+As rotas REST proprietárias `/.mcp/list-tools` e
+`/.mcp/invoke-tool/$tool` foram removidas. Descoberta e invocação agora usam o
+protocolo MCP padrão. O endpoint fica no boundary server-only e não fornece
+credencial privilegiada ao browser.
 
 Ferramentas atuais:
 

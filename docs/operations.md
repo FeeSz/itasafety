@@ -2,38 +2,36 @@
 
 ## Ambientes e serviços
 
-| Componente         | Ambiente conhecido                          |
-| ------------------ | ------------------------------------------- |
-| Aplicação Lovable  | `https://itasafety.lovable.app/`            |
-| Aplicação Vercel   | `https://itasafety.vercel.app/`             |
-| Desenvolvimento    | `http://localhost:8080/`                    |
-| Site legado        | `https://itasafety.com.br/`                 |
-| Aplicação          | Cloudflare Worker `itasafety`               |
-| Banco/Auth/Storage | Supabase externo selecionado: `porgyoqngtshxdxuwaft`; runtime publicado ainda não validado |
-| Edge Function      | `enviar-notificacao-cotacao`                |
-| E-mail             | EmailJS                                     |
-| Build alternativo  | GitHub Pages em `/itasafety/`               |
+| Componente                 | Ambiente conhecido                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| Runtime canônico           | Cloudflare Worker `itasafety`                                                       |
+| Origem operacional         | `https://itasafety.itasafety.workers.dev/`                                          |
+| Domínio público canônico   | `https://itasafety.com.br/` — cutover DNS/TLS pendente                              |
+| Preview imutável observado | `https://de9ed791-itasafety.itasafety.workers.dev/`                                 |
+| Desenvolvimento            | `http://localhost:8080/`                                                            |
+| Banco/Auth/Storage         | Supabase `porgyoqngtshxdxuwaft`; runtime publicado ainda requer validação funcional |
+| Edge Function              | `enviar-notificacao-cotacao`                                                        |
+| E-mail                     | EmailJS                                                                             |
+| Builds alternativos        | Vercel e GitHub Pages; não são o runtime canônico                                   |
 
 Domínios, contas e IDs devem ser confirmados no painel antes de uma operação
 destrutiva ou deploy.
 
-Uso atual:
+Estado observado em 24/08/2026:
 
-- Lovable é a referência remota principal para smoke tests e testes autenticados;
-- Vercel é uma implantação secundária/preview;
-- localhost é usado para desenvolvimento e testes locais;
-- `itasafety.com.br` pertence ao site antigo e será retirado somente depois da
-  conclusão e migração controlada para o projeto novo.
+- a origem estável do Worker respondeu `200` na aplicação e no health check;
+- o preview imutável `de9ed791` respondeu `200` e enviou `X-Robots-Tag: noindex`;
+- `itasafety.com.br` e `www.itasafety.com.br` resolveram para `187.45.195.65`,
+  apresentaram certificado incompatível e retornaram HTTP 500 pelo Apache quando
+  a validação TLS foi ignorada;
+- o Wrangler local não está autenticado e não há `CLOUDFLARE_API_TOKEN` no
+  processo, portanto versão ativa, rotas e variáveis remotas do Worker permanecem
+  `não confirmadas` nesta consolidação.
 
-Em 29/07/2026:
-
-- Lovable respondeu `200` na home e `200 {"status":"ok"}` no health check;
-- localhost respondeu `200` na home e `200 {"status":"ok"}` no health check;
-- Vercel respondeu `200` na home, mas `503 {"status":"degraded"}` no health
-  check.
-
-O Vercel não deve ser considerado saudável para fluxos de backend até que suas
-variáveis e conectividade sejam reconciliadas.
+Até o cutover, smoke remoto deve usar a origem `workers.dev`. Depois do cutover,
+o domínio raiz passa a ser a superfície pública e `www` deve responder com
+redirecionamento permanente para ele. Lovable, Vercel e GitHub Pages não devem
+ser usados como fonte de verdade do runtime de produção.
 
 ## Variáveis de ambiente
 
@@ -48,7 +46,7 @@ variáveis e conectividade sejam reconciliadas.
 Publishable key é própria para cliente, mas continua sujeita a rotação e não deve
 ser confundida com `service_role`.
 
-### Conexão Lovable → Supabase
+### Conexão histórica Lovable → Supabase
 
 Para um projeto que usa Supabase externo, existem dois vínculos distintos:
 
@@ -233,6 +231,71 @@ Uma entrega não deve ocultar essas falhas. Até os gates serem saneados, regist
 se o erro é novo ou preexistente.
 
 ## Build
+
+### Desacoplamento Lovable — Fases 0 e 1 (21/08/2026)
+
+A Fase 0 registrou o baseline sem executar cutover: GitHub é a origem Git,
+Supabase `porgyoqngtshxdxuwaft` permanece canônico, Cloudflare Worker e Lovable
+são runtimes distintos, e `itasafety.com.br` continua apontando para o legado.
+Deploy, DNS, autenticação cloud e MCP permaneceram congelados.
+
+Na Fase 1, o wrapper `@lovable.dev/vite-tanstack-config` e seus plugins
+exclusivos foram removidos do manifesto, lockfile e instalação. O build agora é
+declarado diretamente em `vite.config.ts` com plugins oficiais. Naquele
+checkpoint ainda permaneciam as integrações cloud-auth/MCP e a rota de
+consentimento proprietária, tratadas nas fases seguintes.
+`@cloudflare/vite-plugin`, sem consumidor no código e redundante com o
+preset Nitro ativo, também foi removido.
+
+Validação local executada após `npm prune`:
+
+- `npm run typecheck`: passou;
+- `npm run lint`: passou;
+- `npm run build`: passou e gerou o Worker Cloudflare;
+- `npm run build:github-pages`: passou, com 149 páginas prerenderizadas;
+- smoke SSR: HTTP 200 em `/`, `/catalogo`, `/api/public/health` e no metadata
+  endpoint do MCP;
+- `npm audit --json` online: 11 registros — cinco altos, cinco moderados, um
+  baixo e nenhum crítico. Os registros restantes exigem triagem separada; esta
+  fase não aplicou `audit fix --force`, major ou override incompatível.
+
+Nenhum artefato foi implantado. A decisão arquitetural está em
+`decisions/0006-toolchain-nativo-sem-lovable.md`.
+
+### Desacoplamento Lovable — Fases 2 e 3 (21/08/2026)
+
+A Fase 2 removeu `@lovable.dev/cloud-auth-js` e sua integração órfã; autenticação
+da aplicação continua atendida diretamente pelo cliente e middleware Supabase já
+existentes. A Fase 3 substituiu `@lovable.dev/mcp-js` pelo SDK oficial
+`@modelcontextprotocol/sdk`, manteve o endpoint `/mcp` protegido por JWT Supabase
+e moveu o consentimento para `/oauth/consent`.
+
+As rotas proprietárias `/.mcp/list-tools`, `/.mcp/invoke-tool/$tool` e
+`/.lovable/oauth/consent` foram removidas. Em smoke local, elas responderam
+`404`; `/catalogo` respondeu `200`; o endpoint MCP recusou token ausente e
+inválido com `401`. Descoberta e invocação em memória confirmaram as quatro
+ferramentas de leitura do catálogo.
+
+Antes de publicar esta fase:
+
+1. configurar no Supabase a URL de consentimento canônica `/oauth/consent` e as
+   redirect URLs do domínio alvo;
+2. confirmar `SUPABASE_URL` e publishable key no runtime alvo sem imprimir os
+   valores;
+3. definir a URL pública canônica por ambiente;
+4. testar consentimento e `/mcp` com uma sessão real, incluindo negativas;
+5. executar smoke pós-deploy e manter a versão anterior disponível para rollback.
+
+Nenhuma configuração remota, deploy, DNS, commit ou push foi executado. A decisão
+está em `decisions/0007-mcp-oficial-e-oauth-supabase.md`.
+
+### Desacoplamento Lovable — Fase 4 local (21/08/2026)
+
+Foram removidos os artefatos versionados `.lovable/project.json`,
+`.lovable/mcp/manifest.json` e o plano interno da plataforma. A varredura do
+código, manifestos, scripts, assets e artefatos recém-gerados não encontrou
+referência Lovable ativa. ADRs e relatórios históricos continuam mencionando a
+plataforma porque são evidência do estado anterior, não dependências de runtime.
 
 `npm run build`:
 

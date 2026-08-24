@@ -62,8 +62,8 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
           </p>
           <div className="mt-4 text-left p-4 bg-gray-50 rounded border border-gray-200">
             <p className="text-xs text-gray-800 font-mono">
-              Por favor, configure as variáveis abaixo no painel da Lovable Cloud ou no seu ambiente
-              local (.env):
+              Configure as variáveis abaixo no ambiente de execução ou no arquivo local de
+              desenvolvimento:
             </p>
             <ul className="mt-2 text-xs font-mono text-gray-600 list-disc list-inside">
               <li>VITE_SUPABASE_URL</li>

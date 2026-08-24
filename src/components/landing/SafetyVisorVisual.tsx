@@ -7,6 +7,8 @@ const MODEL_URL = "/models/ppe-visor.glb";
 const SMALL_SCREEN_QUERY = "(max-width: 479px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const LOAD_TIMEOUT_MS = 20_000;
+const IDLE_LOAD_TIMEOUT_MS = 900;
+const IDLE_LOAD_FALLBACK_MS = 160;
 
 type ViewerStatus = "idle" | "loading" | "ready" | "error" | "static";
 
@@ -30,11 +32,11 @@ function scheduleIdle(callback: () => void) {
   };
 
   if (idleWindow.requestIdleCallback && idleWindow.cancelIdleCallback) {
-    const id = idleWindow.requestIdleCallback(callback, { timeout: 1_800 });
+    const id = idleWindow.requestIdleCallback(callback, { timeout: IDLE_LOAD_TIMEOUT_MS });
     return () => idleWindow.cancelIdleCallback?.(id);
   }
 
-  const id = globalThis.setTimeout(callback, 480);
+  const id = globalThis.setTimeout(callback, IDLE_LOAD_FALLBACK_MS);
   return () => globalThis.clearTimeout(id);
 }
 
